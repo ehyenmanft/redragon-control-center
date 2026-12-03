@@ -33,6 +33,8 @@ pub struct MouseProfile {
     pub name: String,
     pub polling_rate: u16, // 125 | 250 | 500 | 1000
     pub scroll_speed: u8,  // 1..=63
+    #[serde(default)]
+    pub active_dpi_stage: u8, // 0..=4
     pub dpi_stages: Vec<DpiStage>,
     pub lighting: MouseLighting,
     pub buttons: Vec<ButtonMapping>,
@@ -181,10 +183,12 @@ impl MouseProfile {
             (2, "button_middle", "mouse", "middle"),
             (3, "button_forward", "mouse", "forward"),
             (4, "button_backward", "mouse", "backward"),
-            (5, "button_dpi", "special", "dpi-cycle"),
-            (6, "button_lightmode", "special", "led_mode_switch"),
-            (7, "scroll_up", "mouse", "scroll_up"),
-            (8, "scroll_down", "mouse", "scroll_down"),
+            (5, "button_dpi_up", "special", "dpi-cycle"),
+            (6, "button_dpi_down", "special", "dpi-"),
+            (7, "button_lightmode", "special", "led_mode_switch"),
+            (8, "button_profile", "special", "profile_switch"),
+            (9, "scroll_up", "mouse", "scroll_up"),
+            (10, "scroll_down", "mouse", "scroll_down"),
         ];
 
         let buttons = button_defaults
@@ -206,6 +210,7 @@ impl MouseProfile {
             name: names.get(idx).copied().unwrap_or("Profile").to_string(),
             polling_rate: if idx == 2 { 500 } else { 1000 },
             scroll_speed: 3,
+            active_dpi_stage: 0,
             dpi_stages,
             lighting: MouseLighting {
                 mode: if idx == 0 { "static" } else { "breathing" }.to_string(),

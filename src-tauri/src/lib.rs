@@ -136,6 +136,29 @@ fn read_mouse_hardware(
 }
 
 #[tauri::command]
+fn set_mouse_dpi_stage(
+    app: AppHandle,
+    vid: Option<u16>,
+    pid: Option<u16>,
+    profile: u8,
+    stage: u8,
+    state: State<'_, SharedState>,
+) -> Result<(), String> {
+    let (path, feat_len) = find_holtek_mouse_interface(vid, pid)?;
+    let p = profile.min(4);
+    let s = stage.min(4);
+    mouse_holtek::set_active_dpi_stage(&path, feat_len, p, s)?;
+    let mut guard = state.0.lock().map_err(|_| "State lock poisoned".to_string())?;
+    guard.mouse.active_profile = p;
+    if let Some(prof) = guard.mouse.profiles.get_mut(p as usize) {
+        prof.active_dpi_stage = s;
+    }
+    storage::save_state(&guard)?;
+    emit_state_sync(&app, &guard);
+    Ok(())
+}
+
+#[tauri::command]
 fn apply_mouse_lighting(
     app: AppHandle,
     vid: Option<u16>,
@@ -270,13 +293,18 @@ fn sync_rgb_all(
                     "reactive" => 4,
                     _ => 1,
                 };
+                let kb_color_idx = if sync.mode == "rainbow" || sync.mode == "wave" {
+                    8
+                } else {
+                    keyboard_sinowealth::nearest_color_index(&sync.color)
+                };
                 let kl = KeyboardLighting {
                     profile: 1,
                     mode: kb_mode,
                     speed: sync.speed.clamp(0, 5),
                     brightness: sync.brightness.clamp(0, 5),
                     direction: 0,
-                    color_index: 0,
+                    color_index: kb_color_idx,
                     color: sync.color.clone(),
                 };
                 keyboard_sinowealth::apply_keyboard_lighting(
@@ -574,6 +602,7 @@ pub fn run() {
             apply_mouse_config,
             read_mouse_hardware,
             switch_mouse_profile,
+            set_mouse_dpi_stage,
             apply_mouse_lighting,
             write_mouse_macro,
             read_keyboard_hardware,

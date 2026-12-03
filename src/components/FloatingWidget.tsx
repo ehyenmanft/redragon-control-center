@@ -68,6 +68,20 @@ export const FloatingWidget: React.FC = () => {
     }
   };
 
+  const switchDpiStage = async (stage: number) => {
+    setBusy(true);
+    try {
+      await invoke('set_mouse_dpi_stage', {
+        vid: mouseDev?.vid ?? null,
+        pid: mouseDev?.pid ?? null,
+        profile: activeProfileIdx,
+        stage,
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const toggleGameMode = async () => {
     setBusy(true);
     try {
@@ -167,6 +181,26 @@ export const FloatingWidget: React.FC = () => {
                   }`}
                 >
                   P{idx + 1}
+                </button>
+              );
+            })}
+          </div>
+          <div className="grid grid-cols-5 gap-1 pt-0.5">
+            {(activeProfile?.dpi_stages ?? []).slice(0, 5).map((st, idx) => {
+              const activeDpi = (activeProfile?.active_dpi_stage ?? 0) === idx;
+              return (
+                <button
+                  key={idx}
+                  disabled={busy || !st.enabled}
+                  title={`DPI ${idx + 1}: ${st.dpi}`}
+                  onClick={() => void switchDpiStage(idx)}
+                  className={`py-0.5 rounded-md text-[10px] font-mono border transition cursor-pointer disabled:opacity-35 ${
+                    activeDpi
+                      ? 'bg-sky-500/25 border-sky-400 text-sky-200 font-bold'
+                      : 'bg-[#121520] border-[#23283A] text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {st.dpi}
                 </button>
               );
             })}

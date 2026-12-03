@@ -20,6 +20,7 @@ interface MouseViewProps {
   onApplyLightingQuick: (profile: number, lighting: MouseLighting) => void;
   onApplyFullConfig: (cfg: MouseConfig) => void;
   onReadHardware: () => void;
+  onSelectDpiStage: (profile: number, stage: number) => void;
 }
 
 const LIGHT_MODES = [
@@ -88,16 +89,19 @@ export const MouseView: React.FC<MouseViewProps> = ({
   onApplyLightingQuick,
   onApplyFullConfig,
   onReadHardware,
+  onSelectDpiStage,
 }) => {
   const t = useT(language);
   const [subTab, setSubTab] = useState<'dpi' | 'buttons' | 'rgb'>('dpi');
-  const [selectedBtnIdx, setSelectedBtnIdx] = useState<number>(3);
+  const [selectedBtnIdx, setSelectedBtnIdx] = useState<number>(5);
+  const [dirty, setDirty] = useState(false);
 
   const activeIdx = config.active_profile;
   const profile = config.profiles[activeIdx] ?? config.profiles[0];
   const maxDpi = device?.max_dpi || 7200;
 
   const updateProfile = (updater: (p: MouseProfile) => MouseProfile) => {
+    setDirty(true);
     const nextProfiles = config.profiles.map((p, i) => (i === activeIdx ? updater(p) : p));
     onChangeConfig({ ...config, profiles: nextProfiles });
   };
@@ -123,11 +127,13 @@ export const MouseView: React.FC<MouseViewProps> = ({
   const buttonCallouts = [
     { idx: 0, label: '1 · LMB', x: 76, y: 80 },
     { idx: 1, label: '2 · RMB', x: 164, y: 80 },
-    { idx: 2, label: '3 · Wheel', x: 120, y: 98 },
-    { idx: 5, label: '6 · DPI', x: 120, y: 144 },
-    { idx: 6, label: '7 · LED', x: 120, y: 176 },
+    { idx: 2, label: '3 · Wheel', x: 120, y: 95 },
     { idx: 3, label: '4 · Fwd', x: 46, y: 140 },
     { idx: 4, label: '5 · Back', x: 46, y: 186 },
+    { idx: 5, label: '6 · DPI+', x: 120, y: 138 },
+    { idx: 6, label: '7 · DPI-', x: 120, y: 166 },
+    { idx: 7, label: '8 · LED', x: 120, y: 194 },
+    { idx: 8, label: '9 · Prof', x: 120, y: 282 },
   ];
 
   return (
@@ -162,7 +168,10 @@ export const MouseView: React.FC<MouseViewProps> = ({
           ))}
 
           <button
-            onClick={onReadHardware}
+            onClick={() => {
+              setDirty(false);
+              onReadHardware();
+            }}
             disabled={busy || !device}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#191D2A] hover:bg-[#23283A] border border-[#2C3246] text-xs font-semibold text-white transition cursor-pointer disabled:opacity-45"
           >
@@ -171,15 +180,38 @@ export const MouseView: React.FC<MouseViewProps> = ({
           </button>
 
           <button
-            onClick={() => onApplyFullConfig(config)}
+            onClick={() => {
+              setDirty(false);
+              onApplyFullConfig(config);
+            }}
             disabled={busy || !device}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition cursor-pointer disabled:opacity-45"
+            className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-xl text-xs font-bold text-white transition cursor-pointer disabled:opacity-45 ${
+              dirty
+                ? 'bg-amber-500 hover:bg-amber-400 text-black shadow-[0_0_14px_rgba(245,158,11,0.45)]'
+                : 'bg-emerald-600 hover:bg-emerald-500'
+            }`}
           >
             <Save className="w-3.5 h-3.5" />
             {busy ? t.common.saving : t.mouse.saveAllProfiles}
           </button>
         </div>
       </div>
+
+      {dirty && (
+        <div className="flex items-center justify-between px-4 py-2 rounded-xl bg-amber-500/10 border border-amber-500/35 text-xs text-amber-200">
+          <span>{t.mouse.unsavedNotice}</span>
+          <button
+            onClick={() => {
+              setDirty(false);
+              onApplyFullConfig(config);
+            }}
+            disabled={busy || !device}
+            className="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold cursor-pointer"
+          >
+            {t.mouse.applyToMouse}
+          </button>
+        </div>
+      )}
 
       {/* Main Split Layout: SVG Visualizer + Tabs */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
@@ -325,12 +357,18 @@ export const MouseView: React.FC<MouseViewProps> = ({
                 <p className="text-xs text-slate-400 mb-3">{t.mouse.dpiHint}</p>
 
                 <div className="space-y-2.5">
-                  {profile.dpi_stages.map((stage, idx) => (
+                  {profile.dpi_stages.map((stage, idx) => {
+                    const isActiveStage = (profile.active_dpi_stage ?? 0) === idx;
+                    return (
                     <div
                       key={idx}
-                      className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-xl bg-[#0E1018] border border-[#202434]"
+                      className={`flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-xl border transition ${
+                        isActiveStage
+                          ? 'bg-[#E61E2A]/10 border-[#E61E2A]/60'
+                          : 'bg-[#0E1018] border-[#202434]'
+                      }`}
                     >
-                      <div className="flex items-center gap-2.5 w-32 shrink-0">
+                      <div className="flex items-center gap-2 w-48 shrink-0">
                         <button
                           onClick={() => {
                             const enabledCount = profile.dpi_stages.filter((s) => s.enabled).length;
@@ -342,7 +380,7 @@ export const MouseView: React.FC<MouseViewProps> = ({
                               ),
                             }));
                           }}
-                          className={`w-5 h-5 rounded-md flex items-center justify-center border cursor-pointer ${
+                          className={`w-5 h-5 rounded-md flex items-center justify-center border cursor-pointer shrink-0 ${
                             stage.enabled
                               ? 'bg-[#E61E2A] border-[#FF4D58] text-white'
                               : 'bg-[#191D2A] border-[#2C3246] text-transparent'
@@ -350,9 +388,18 @@ export const MouseView: React.FC<MouseViewProps> = ({
                         >
                           <Check className="w-3.5 h-3.5" />
                         </button>
-                        <span className="text-xs font-semibold text-slate-200">
-                          {t.mouse.stage} {idx + 1}
-                        </span>
+                        <button
+                          onClick={() => onSelectDpiStage(activeIdx, idx)}
+                          disabled={!stage.enabled || busy || !device}
+                          title={t.mouse.setActiveDpi}
+                          className={`px-2 py-0.5 rounded-lg text-[11px] font-bold border transition cursor-pointer disabled:opacity-40 ${
+                            isActiveStage
+                              ? 'bg-[#E61E2A] border-[#FF4D58] text-white'
+                              : 'bg-[#171B28] border-[#292F42] text-slate-300 hover:border-slate-500'
+                          }`}
+                        >
+                          {t.mouse.stage} {idx + 1} {isActiveStage ? '★' : ''}
+                        </button>
                       </div>
 
                       <input
@@ -391,7 +438,8 @@ export const MouseView: React.FC<MouseViewProps> = ({
                         <span className="text-[11px] text-slate-500">DPI</span>
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 
@@ -434,13 +482,25 @@ export const MouseView: React.FC<MouseViewProps> = ({
                   />
                 </div>
               </div>
+
+              <button
+                onClick={() => {
+                  setDirty(false);
+                  onApplyFullConfig(config);
+                }}
+                disabled={busy || !device}
+                className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition cursor-pointer disabled:opacity-45 flex items-center justify-center gap-2"
+              >
+                <Save className="w-4 h-4" />
+                {busy ? t.common.saving : t.mouse.applyToMouse}
+              </button>
             </div>
           )}
 
           {/* Buttons Tab */}
           {subTab === 'buttons' && (
             <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-              <div className="md:col-span-5 space-y-1.5">
+              <div className="md:col-span-5 space-y-1.5 max-h-96 overflow-y-auto pr-1">
                 <p className="text-xs text-slate-400 mb-2">{t.mouse.selectButtonHint}</p>
                 {profile.buttons.map((b) => {
                   const active = b.button_index === selectedBtnIdx;
@@ -657,6 +717,20 @@ export const MouseView: React.FC<MouseViewProps> = ({
                     </div>
                   </div>
                 )}
+
+                <div className="pt-2 border-t border-[#1E2231]">
+                  <button
+                    onClick={() => {
+                      setDirty(false);
+                      onApplyFullConfig(config);
+                    }}
+                    disabled={busy || !device}
+                    className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition cursor-pointer disabled:opacity-45 flex items-center justify-center gap-2"
+                  >
+                    <Save className="w-4 h-4" />
+                    {busy ? t.common.saving : t.mouse.applyToMouse}
+                  </button>
+                </div>
               </div>
             </div>
           )}

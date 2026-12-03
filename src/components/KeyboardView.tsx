@@ -232,28 +232,63 @@ export const KeyboardView: React.FC<KeyboardViewProps> = ({
             <div className="p-4 rounded-xl bg-[#0E1018] border border-[#202434] space-y-4">
               <div>
                 <label className="text-xs font-semibold text-slate-300 block mb-2">
-                  {t.common.color} ({lighting.color})
+                  {t.common.color} ({lighting.color_index === 8 ? 'Rainbow' : lighting.color})
                 </label>
                 <div className="flex items-center gap-3">
                   <input
                     type="color"
                     value={lighting.color}
                     onChange={(e) =>
-                      onChangeLighting({ ...lighting, color: e.target.value.toUpperCase() })
+                      onChangeLighting({
+                        ...lighting,
+                        color: e.target.value.toUpperCase(),
+                        color_index: 9,
+                      })
                     }
                     className="w-12 h-10 rounded-lg bg-transparent cursor-pointer"
                   />
                   <div className="flex flex-wrap gap-1.5">
-                    {['#E61E2A', '#FF6B00', '#FACC15', '#22C55E', '#00E5FF', '#3B82F6', '#A855F7', '#FFFFFF'].map(
-                      (sw) => (
-                        <button
-                          key={sw}
-                          onClick={() => onChangeLighting({ ...lighting, color: sw })}
-                          className="w-6 h-6 rounded-full border border-white/25 cursor-pointer"
-                          style={{ backgroundColor: sw }}
-                        />
-                      )
-                    )}
+                    {[
+                      { hex: '#E61E2A', idx: 0, title: 'Red' },
+                      { hex: '#FF6B00', idx: 1, title: 'Orange' },
+                      { hex: '#FACC15', idx: 2, title: 'Yellow' },
+                      { hex: '#22C55E', idx: 3, title: 'Green' },
+                      { hex: '#00E5FF', idx: 4, title: 'Cyan' },
+                      { hex: '#3B82F6', idx: 5, title: 'Blue' },
+                      { hex: '#A855F7', idx: 6, title: 'Purple' },
+                      { hex: '#FFFFFF', idx: 7, title: 'White' },
+                    ].map((sw) => (
+                      <button
+                        key={sw.idx}
+                        title={sw.title}
+                        onClick={() =>
+                          onChangeLighting({ ...lighting, color: sw.hex, color_index: sw.idx })
+                        }
+                        className={`w-6 h-6 rounded-full border cursor-pointer transition ${
+                          lighting.color_index === sw.idx
+                            ? 'border-white scale-110 ring-2 ring-[#E61E2A]'
+                            : 'border-white/25'
+                        }`}
+                        style={{ backgroundColor: sw.hex }}
+                      />
+                    ))}
+                    <button
+                      title="Rainbow (8)"
+                      onClick={() =>
+                        onChangeLighting({ ...lighting, color: '#A855F7', color_index: 8 })
+                      }
+                      className={`px-2 h-6 rounded-full border text-[10px] font-bold text-white cursor-pointer ${
+                        lighting.color_index === 8
+                          ? 'border-white ring-2 ring-[#E61E2A]'
+                          : 'border-white/25'
+                      }`}
+                      style={{
+                        background:
+                          'linear-gradient(90deg, #E61E2A, #FACC15, #22C55E, #00E5FF, #A855F7)',
+                      }}
+                    >
+                      RGB
+                    </button>
                   </div>
                 </div>
               </div>

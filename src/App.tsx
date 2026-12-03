@@ -223,6 +223,23 @@ export function App() {
     }
   };
 
+  const handleSelectDpiStage = async (profile: number, stage: number) => {
+    setBusy(true);
+    try {
+      await invoke('set_mouse_dpi_stage', {
+        vid: mouseDev?.vid ?? null,
+        pid: mouseDev?.pid ?? null,
+        profile,
+        stage,
+      });
+      notify('ok', `DPI ${stage + 1} ${t.common.active}`);
+    } catch (e) {
+      notify('err', String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleReadKeyboard = async () => {
     if (!kbDev) return;
     setBusy(true);
@@ -423,6 +440,7 @@ export function App() {
             onApplyLightingQuick={(p, l) => void handleApplyMouseLighting(p, l)}
             onApplyFullConfig={(cfg) => void handleApplyMouseFull(cfg)}
             onReadHardware={() => void handleReadMouse()}
+            onSelectDpiStage={(p, s) => void handleSelectDpiStage(p, s)}
           />
         )}
 

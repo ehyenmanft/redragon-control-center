@@ -100,6 +100,7 @@ export interface MouseProfile {
   name: string;
   polling_rate: number;
   scroll_speed: number;
+  active_dpi_stage: number;
   dpi_stages: DpiStage[];
   lighting: MouseLighting;
   buttons: ButtonMapping[];

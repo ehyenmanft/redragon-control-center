@@ -17,14 +17,16 @@ const TABLE_HIGH: [u8; 11] = [
     0x3b, 0x3e, 0x40, 0x42, 0x45, 0x47, 0x49, 0x4c, 0x4e, 0x50, 0x53,
 ];
 
-const BUTTON_NAMES: [&str; 9] = [
+const BUTTON_NAMES: [&str; 11] = [
     "button_left",
     "button_right",
     "button_middle",
     "button_forward",
     "button_backward",
-    "button_dpi",
+    "button_dpi_up",
+    "button_dpi_down",
     "button_lightmode",
+    "button_profile",
     "scroll_up",
     "scroll_down",
 ];
@@ -67,7 +69,10 @@ pub fn decode_dpi_bytes(b0: u8, b1: u8) -> u32 {
             }
         }
         ((best_idx as u32) + 1) * 100
-    } else if b0 <= 0x53 {
+    } else if b1 == 0x02 && b0 == 0x30 {
+        // Factory M607 bytecode for 7200 DPI
+        7200
+    } else if b1 == 0x01 && b0 <= 0x53 {
         let mut best_idx = 0usize;
         let mut best_diff = u8::MAX;
         for (i, &val) in TABLE_HIGH.iter().enumerate() {
@@ -452,6 +457,26 @@ pub fn apply_lighting_quick(
     Ok(())
 }
 
+pub fn set_active_dpi_stage(
+    path: &str,
+    feat_len: usize,
+    profile: u8,
+    stage: u8,
+) -> Result<(), String> {
+    const DPI_INDEX_ADDRS: [u16; 5] = [0x0042, 0x0102, 0x01B2, 0x0262, 0x0312];
+    let p = profile.min(4);
+    let s = stage.min(4);
+    send_cmd(path, feat_len, [0x02, 0xF5, 0x00, 0x00])?;
+    write_pkt(path, feat_len, DPI_INDEX_ADDRS[p as usize], &[s, 0x00])?;
+    write_pkt(path, feat_len, 0x002C, &[p, 0x00])?;
+    for arg in [0x02u8, 0x10, 0x01, 0x08] {
+        send_cmd(path, feat_len, [0x02, 0xF1, 0x02, arg])?;
+    }
+    send_cmd(path, feat_len, [0x02, 0xF5, 0x01, 0x00])?;
+    thread::sleep(Duration::from_millis(20));
+    Ok(())
+}
+
 pub fn apply_full_config(path: &str, feat_len: usize, config: &MouseConfig) -> Result<(), String> {
     send_cmd(path, feat_len, [0x02, 0xF5, 0x00, 0x00])?;
     write_pkt(path, feat_len, 0x003E, &[0x00, 0x00])?;
@@ -491,7 +516,12 @@ pub fn apply_full_config(path: &str, feat_len: usize, config: &MouseConfig) -> R
 
     const DPI_INDEX_ADDRS: [u16; 5] = [0x0042, 0x0102, 0x01B2, 0x0262, 0x0312];
     for i in 0..5 {
-        write_pkt(path, feat_len, DPI_INDEX_ADDRS[i], &[0x00, 0x00])?;
+        let stage_idx = config
+            .profiles
+            .get(i)
+            .map(|p| p.active_dpi_stage.min(4))
+            .unwrap_or(0);
+        write_pkt(path, feat_len, DPI_INDEX_ADDRS[i], &[stage_idx, 0x00])?;
     }
     send_cmd(path, feat_len, [0x02, 0xF1, 0x02, 0x02])?;
     send_cmd(path, feat_len, [0x02, 0xF1, 0x02, 0x10])?;
@@ -513,14 +543,14 @@ pub fn apply_full_config(path: &str, feat_len: usize, config: &MouseConfig) -> R
     write_pkt(path, feat_len, 0x002C, &[0x00, 0x00])?;
     send_cmd(path, feat_len, [0x02, 0xF1, 0x02, 0x01])?;
 
-    const BTN_OFFSETS: [u16; 9] = [
-        0x0082, 0x0086, 0x008A, 0x008E, 0x0092, 0x0096, 0x009E, 0x00AA, 0x00AE,
+    const BTN_OFFSETS: [u16; 11] = [
+        0x0082, 0x0086, 0x008A, 0x008E, 0x0092, 0x0096, 0x009A, 0x009E, 0x00A2, 0x00AA, 0x00AE,
     ];
     const PROFILE_BASE_DELTAS: [u16; 5] = [0x0000, 0x00C0, 0x0170, 0x0220, 0x02D0];
 
     for p_idx in 0..5 {
         let profile = config.profiles.get(p_idx).unwrap_or(&config.profiles[0]);
-        for b_idx in 0..9 {
+        for b_idx in 0..11 {
             let addr = BTN_OFFSETS[b_idx] + PROFILE_BASE_DELTAS[p_idx];
             let encoded = profile
                 .buttons
@@ -532,11 +562,12 @@ pub fn apply_full_config(path: &str, feat_len: usize, config: &MouseConfig) -> R
         }
     }
 
+    write_pkt(path, feat_len, 0x002C, &[config.active_profile.min(4), 0x00])?;
     for arg in [0x04u8, 0x01, 0x02, 0x08] {
         send_cmd(path, feat_len, [0x02, 0xF1, 0x02, arg])?;
     }
-    switch_profile(path, feat_len, config.active_profile)?;
     send_cmd(path, feat_len, [0x02, 0xF5, 0x01, 0x00])?;
+    thread::sleep(Duration::from_millis(25));
     Ok(())
 }
 
@@ -545,9 +576,10 @@ pub fn read_mouse_config(
     feat_len: usize,
     fallback: &MouseConfig,
 ) -> Result<MouseConfig, String> {
+    const DPI_INDEX_ADDRS: [u16; 5] = [0x0042, 0x0102, 0x01B2, 0x0262, 0x0312];
     const PROFILE_DPI_BASES: [u16; 5] = [0x0044, 0x0104, 0x01B4, 0x0264, 0x0314];
-    const BTN_OFFSETS: [u16; 9] = [
-        0x0082, 0x0086, 0x008A, 0x008E, 0x0092, 0x0096, 0x009E, 0x00AA, 0x00AE,
+    const BTN_OFFSETS: [u16; 11] = [
+        0x0082, 0x0086, 0x008A, 0x008E, 0x0092, 0x0096, 0x009A, 0x009E, 0x00A2, 0x00AA, 0x00AE,
     ];
     const PROFILE_BASE_DELTAS: [u16; 5] = [0x0000, 0x00C0, 0x0170, 0x0220, 0x02D0];
 
@@ -582,6 +614,9 @@ pub fn read_mouse_config(
             brightness: led_bytes[6].clamp(1, 3),
         };
 
+        let dpi_idx_bytes = read_mem(path, feat_len, DPI_INDEX_ADDRS[p_idx], 2)?;
+        let active_dpi_stage = dpi_idx_bytes[0].min(4);
+
         let mut dpi_stages = Vec::with_capacity(5);
         for lvl in 0..5 {
             let addr = PROFILE_DPI_BASES[p_idx] + (lvl as u16 * 6);
@@ -598,8 +633,8 @@ pub fn read_mouse_config(
             });
         }
 
-        let mut buttons = Vec::with_capacity(9);
-        for b_idx in 0..9 {
+        let mut buttons = Vec::with_capacity(11);
+        for b_idx in 0..11 {
             let addr = BTN_OFFSETS[b_idx] + PROFILE_BASE_DELTAS[p_idx];
             let bb = read_mem(path, feat_len, addr, 4)?;
             buttons.push(decode_button_mapping(b_idx, [bb[0], bb[1], bb[2], bb[3]]));
@@ -609,6 +644,7 @@ pub fn read_mouse_config(
             name: base_profile.name,
             polling_rate: poll_rates[p_idx],
             scroll_speed: base_profile.scroll_speed,
+            active_dpi_stage,
             dpi_stages,
             lighting,
             buttons,
@@ -728,6 +764,7 @@ mod tests {
         assert_eq!(decode_dpi_bytes(0x1d, 0x00), 1300);
         assert_eq!(decode_dpi_bytes(0x2b, 0x00), 1900);
         assert_eq!(decode_dpi_bytes(0x53, 0x01), 7200);
+        assert_eq!(decode_dpi_bytes(0x30, 0x02), 7200);
     }
 
     #[test]
@@ -798,5 +835,7 @@ mod tests {
         assert_eq!(live.profiles.len(), 5);
         assert!(live.active_profile <= 4);
         assert!(live.profiles[0].dpi_stages[0].dpi >= 100);
+        assert_eq!(live.profiles[0].buttons.len(), 11);
+        assert!(live.profiles[0].active_dpi_stage <= 4);
     }
 }

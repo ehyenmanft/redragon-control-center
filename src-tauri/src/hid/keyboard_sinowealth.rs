@@ -81,6 +81,49 @@ pub fn parse_hex_rgb(hex: &str) -> [u8; 3] {
     }
 }
 
+pub fn nearest_color_index(hex: &str) -> u8 {
+    let rgb = parse_hex_rgb(hex);
+    const PALETTE: [[u8; 3]; 8] = [
+        [0xE6, 0x1E, 0x2A], // 0: Red
+        [0xFF, 0x6B, 0x00], // 1: Orange
+        [0xFA, 0xCC, 0x15], // 2: Yellow
+        [0x22, 0xC5, 0x5E], // 3: Green
+        [0x00, 0xE5, 0xFF], // 4: Cyan
+        [0x3B, 0x82, 0xF6], // 5: Blue
+        [0xA8, 0x55, 0xF7], // 6: Purple
+        [0xFF, 0xFF, 0xFF], // 7: White
+    ];
+    let mut best_idx = 0u8;
+    let mut best_dist = i32::MAX;
+    for (idx, p) in PALETTE.iter().enumerate() {
+        let dr = rgb[0] as i32 - p[0] as i32;
+        let dg = rgb[1] as i32 - p[1] as i32;
+        let db = rgb[2] as i32 - p[2] as i32;
+        let dist = dr * dr + dg * dg + db * db;
+        if dist < best_dist {
+            best_dist = dist;
+            best_idx = idx as u8;
+        }
+    }
+    best_idx
+}
+
+pub fn color_hex_from_index(idx: u8) -> String {
+    match idx {
+        0 => "#E61E2A",
+        1 => "#FF6B00",
+        2 => "#FACC15",
+        3 => "#22C55E",
+        4 => "#00E5FF",
+        5 => "#3B82F6",
+        6 => "#A855F7",
+        7 => "#FFFFFF",
+        8 => "#A855F7",
+        _ => "#E61E2A",
+    }
+    .to_string()
+}
+
 pub fn patch_report_0a(existing: &[u8], lighting: &KeyboardLighting) -> Vec<u8> {
     let mut buf = if existing.len() >= 42 {
         existing.to_vec()
@@ -89,17 +132,17 @@ pub fn patch_report_0a(existing: &[u8], lighting: &KeyboardLighting) -> Vec<u8> 
         v[0] = 0x0A;
         v
     };
-    let rgb = parse_hex_rgb(&lighting.color);
+    let color_idx = if lighting.color_index <= 8 {
+        lighting.color_index
+    } else {
+        nearest_color_index(&lighting.color)
+    };
     buf[0] = 0x0A;
-    buf[1] = lighting.profile.max(1);
-    buf[2] = lighting.mode.min(18);
+    buf[1] = lighting.mode.min(18);
+    buf[2] = color_idx;
     buf[3] = lighting.speed.min(5);
     buf[4] = lighting.brightness.min(5);
     buf[5] = lighting.direction.min(1);
-    buf[6] = lighting.color_index;
-    buf[7] = rgb[0];
-    buf[8] = rgb[1];
-    buf[9] = rgb[2];
     buf
 }
 
@@ -154,19 +197,15 @@ pub fn read_keyboard_state(
 
     ensure_factory_backup(backup_dir, vid, pid, Some(raw_0a.clone()), raw_09.clone());
 
-    let color = if raw_0a[7] == 0 && raw_0a[8] == 0 && raw_0a[9] == 0 {
-        "#E61E2A".to_string()
-    } else {
-        format!("#{:02X}{:02X}{:02X}", raw_0a[7], raw_0a[8], raw_0a[9])
-    };
+    let color = color_hex_from_index(raw_0a[2]);
 
     let lighting = KeyboardLighting {
-        profile: raw_0a[1],
-        mode: raw_0a[2],
+        profile: 1,
+        mode: raw_0a[1],
         speed: raw_0a[3],
         brightness: raw_0a[4],
         direction: raw_0a[5],
-        color_index: raw_0a[6],
+        color_index: raw_0a[2],
         color,
     };
 
@@ -298,10 +337,11 @@ mod tests {
             color: "#112233".into(),
         };
         let patched = patch_report_0a(&orig, &lighting);
-        assert_eq!(patched[2], 5);
+        assert_eq!(patched[1], 5);
+        assert_eq!(patched[2], 3);
         assert_eq!(patched[3], 2);
         assert_eq!(patched[4], 4);
-        assert_eq!(&patched[7..10], &[0x11, 0x22, 0x33]);
+        assert_eq!(patched[5], 1);
         assert_eq!(patched[15], 0xAA);
         assert_eq!(patched[41], 0x55);
     }
@@ -311,7 +351,7 @@ mod tests {
         let tmp = std::env::temp_dir().join("redragon_cc_test_backups");
         let state = read_keyboard_state(0x258A, 0x002A, &tmp)
             .expect("Reading 258A:002A state should succeed");
-        assert_eq!(state.lighting.profile, 1);
+        assert!(state.lighting.mode <= 18);
         assert_eq!(state.keymap.len(), 126);
         assert!(state.keymap.iter().any(|k| k.label == "Esc"));
         let _ = fs::remove_dir_all(tmp);
