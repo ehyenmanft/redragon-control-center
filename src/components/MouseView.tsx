@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Cpu, Mouse, Palette, Save, Sliders, Zap } from 'lucide-react';
+import { Check, Cpu, Mouse, Palette, RefreshCw, Save, Sliders, Zap } from 'lucide-react';
 import {
   ButtonMapping,
   DetectedDevice,
@@ -19,6 +19,7 @@ interface MouseViewProps {
   onSwitchProfile: (idx: number) => void;
   onApplyLightingQuick: (profile: number, lighting: MouseLighting) => void;
   onApplyFullConfig: (cfg: MouseConfig) => void;
+  onReadHardware: () => void;
 }
 
 const LIGHT_MODES = [
@@ -86,6 +87,7 @@ export const MouseView: React.FC<MouseViewProps> = ({
   onSwitchProfile,
   onApplyLightingQuick,
   onApplyFullConfig,
+  onReadHardware,
 }) => {
   const t = useT(language);
   const [subTab, setSubTab] = useState<'dpi' | 'buttons' | 'rgb'>('dpi');
@@ -158,6 +160,15 @@ export const MouseView: React.FC<MouseViewProps> = ({
               P{idx + 1}: {p.name}
             </button>
           ))}
+
+          <button
+            onClick={onReadHardware}
+            disabled={busy || !device}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#191D2A] hover:bg-[#23283A] border border-[#2C3246] text-xs font-semibold text-white transition cursor-pointer disabled:opacity-45"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 text-sky-400 ${busy ? 'animate-spin' : ''}`} />
+            {t.mouse.readHardware}
+          </button>
 
           <button
             onClick={() => onApplyFullConfig(config)}

@@ -314,6 +314,8 @@ export const KeyboardView: React.FC<KeyboardViewProps> = ({
               >
                 {t.keyboard.applyLighting}
               </button>
+
+              <p className="text-[11px] text-slate-400 leading-relaxed">{t.keyboard.fixedZoneNote}</p>
             </div>
           </div>
         )}

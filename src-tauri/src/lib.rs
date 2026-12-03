@@ -103,6 +103,24 @@ fn switch_mouse_profile(
 }
 
 #[tauri::command]
+fn read_mouse_hardware(
+    vid: Option<u16>,
+    pid: Option<u16>,
+    state: State<'_, SharedState>,
+) -> Result<MouseConfig, String> {
+    let (path, feat_len) = find_holtek_mouse_interface(vid, pid)?;
+    let fallback = {
+        let guard = state.0.lock().map_err(|_| "State lock poisoned".to_string())?;
+        guard.mouse.clone()
+    };
+    let live = mouse_holtek::read_mouse_config(&path, feat_len, &fallback)?;
+    let mut guard = state.0.lock().map_err(|_| "State lock poisoned".to_string())?;
+    guard.mouse = live.clone();
+    storage::save_state(&guard)?;
+    Ok(live)
+}
+
+#[tauri::command]
 fn apply_mouse_lighting(
     vid: Option<u16>,
     pid: Option<u16>,
@@ -113,7 +131,8 @@ fn apply_mouse_lighting(
     let (path, feat_len) = find_holtek_mouse_interface(vid, pid)?;
     mouse_holtek::apply_lighting_quick(&path, feat_len, profile, &lighting)?;
     let mut guard = state.0.lock().map_err(|_| "State lock poisoned".to_string())?;
-    if let Some(p) = guard.mouse.profiles.get_mut(profile as usize) {
+    guard.mouse.active_profile = profile.min(4);
+    if let Some(p) = guard.mouse.profiles.get_mut(profile.min(4) as usize) {
         p.lighting = lighting;
     }
     storage::save_state(&guard)?;
@@ -444,6 +463,7 @@ pub fn run() {
             get_app_state,
             save_app_state,
             apply_mouse_config,
+            read_mouse_hardware,
             switch_mouse_profile,
             apply_mouse_lighting,
             write_mouse_macro,

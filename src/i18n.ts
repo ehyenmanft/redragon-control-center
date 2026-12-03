@@ -76,6 +76,7 @@ export const translations = {
       macroRepeats: 'Repeticiones de Macro',
       presets: 'Presets Rápidos',
       stage: 'Nivel',
+      readHardware: 'Leer del Mouse',
     },
     keyboard: {
       title: 'Configuración de Teclado',
@@ -92,6 +93,7 @@ export const translations = {
       hidCode: 'Código HID',
       remapKey: 'Remapear Tecla',
       safeNotice: 'Protección Activa: lectura-modificación-escritura segura (sin tocar comandos ISP/flash 0x05).',
+      fixedZoneNote: 'Nota de firmware: en teclados con LEDs por zonas/arcoíris fijos (como 258A:002A), el hardware aplica Modo, Velocidad y Brillo; los bytes RGB personalizados se ignoran.',
       blockWin: 'Bloquear Tecla Windows (LWin / RWin)',
       blockAltTab: 'Bloquear Alt + Tab',
       blockAltF4: 'Bloquear Alt + F4',
@@ -238,6 +240,7 @@ export const translations = {
       macroRepeats: 'Macro Repeats',
       presets: 'Quick Presets',
       stage: 'Stage',
+      readHardware: 'Read from Mouse',
     },
     keyboard: {
       title: 'Keyboard Configuration',
@@ -254,6 +257,7 @@ export const translations = {
       hidCode: 'HID Code',
       remapKey: 'Remap Key',
       safeNotice: 'Safety Active: Read-Modify-Write protection (never touches ISP/flash 0x05 commands).',
+      fixedZoneNote: 'Firmware note: on fixed-zone / rainbow LED keyboards (such as 258A:002A), hardware applies Mode, Speed, and Brightness; custom RGB bytes are ignored by the firmware.',
       blockWin: 'Block Windows Key (LWin / RWin)',
       blockAltTab: 'Block Alt + Tab',
       blockAltF4: 'Block Alt + F4',

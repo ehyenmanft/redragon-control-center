@@ -58,6 +58,18 @@ export function App() {
     try {
       const devs = await invoke<DetectedDevice[]>('scan_devices');
       setDevices(devs);
+      const mouse = devs.find((d) => d.category === 'mouse');
+      if (mouse) {
+        try {
+          const liveMouse = await invoke<MouseConfig>('read_mouse_hardware', {
+            vid: mouse.vid,
+            pid: mouse.pid,
+          });
+          setAppState((prev) => (prev ? { ...prev, mouse: liveMouse } : prev));
+        } catch {
+          // Non-fatal if mouse does not support Holtek readback
+        }
+      }
       const kb = devs.find((d) => d.category === 'keyboard');
       if (kb) {
         try {
@@ -66,6 +78,7 @@ export function App() {
             pid: kb.pid,
           });
           setKbHwState(hw);
+          setAppState((prev) => (prev ? { ...prev, keyboard_lighting: hw.lighting } : prev));
         } catch {
           // Non-fatal if keyboard does not expose 0x0A
         }
@@ -180,6 +193,23 @@ export function App() {
         pid: mouseDev?.pid ?? null,
         config,
       });
+      notify('ok', t.common.saved);
+    } catch (e) {
+      notify('err', String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleReadMouse = async () => {
+    if (!mouseDev) return;
+    setBusy(true);
+    try {
+      const liveMouse = await invoke<MouseConfig>('read_mouse_hardware', {
+        vid: mouseDev.vid,
+        pid: mouseDev.pid,
+      });
+      setAppState((prev) => (prev ? { ...prev, mouse: liveMouse } : prev));
       notify('ok', t.common.saved);
     } catch (e) {
       notify('err', String(e));
@@ -370,6 +400,7 @@ export function App() {
             onSwitchProfile={(idx) => void handleSwitchMouseProfile(idx)}
             onApplyLightingQuick={(p, l) => void handleApplyMouseLighting(p, l)}
             onApplyFullConfig={(cfg) => void handleApplyMouseFull(cfg)}
+            onReadHardware={() => void handleReadMouse()}
           />
         )}
 
