@@ -2,6 +2,17 @@
 
 Aplicación de escritorio instalable y distribuible para Windows diseñada para configurar periféricos **Redragon** (mouse, teclado, iluminación RGB, macros y perfiles automáticos) mediante comunicación nativa **Win32 HID** (`SetupAPI` / `hid.dll`), desarrollada con **Tauri v2 (Rust)** + **React 19 + TypeScript + Tailwind CSS**.
 
+## Descarga e Instalación (Windows 10/11 — Sin comandos)
+
+- **[Descargar instalador setup.exe (v1.0.0, Windows x64)](https://github.com/ehyenmanft/redragon-control-center/releases/download/v1.0.0/Redragon.Control.Center_1.0.0_x64-setup.exe)** *(Recomendado)*
+- **[Descargar instalador .msi (v1.0.0, Windows x64)](https://github.com/ehyenmanft/redragon-control-center/releases/download/v1.0.0/Redragon.Control.Center_1.0.0_x64_en-US.msi)**
+- Ver **[todos los Releases](https://github.com/ehyenmanft/redragon-control-center/releases/latest)**
+
+### Cómo instalar
+1. Descarga **`Redragon.Control.Center_1.0.0_x64-setup.exe`** desde el enlace superior.
+2. Haz doble clic para ejecutar el asistente de instalación (si Windows SmartScreen muestra un aviso por no tener firma comercial, haz clic en **Más información → Ejecutar de todas formas**).
+3. Abre **Redragon Control Center** desde el Menú Inicio; no requiere instalar Node.js, Rust ni ejecutar comandos.
+
 ## Características principales
 
 - **Detección USB HID nativa:** Identificación automática de periféricos Redragon y controladores OEM compatibles sin necesidad de servicios externos.
@@ -12,9 +23,10 @@ Aplicación de escritorio instalable y distribuible para Windows diseñada para 
   - Remapeo de botones (funciones de mouse, DPI, cambio de perfil/LED, multimedia, atajos, combinaciones de teclado, Rapid Fire y macros en los **15 slots onboard**).
   - 11 modos de iluminación RGB, brillo (`1–3`) y velocidad (`1–8`).
 - **Configuración de Teclado (Sinowealth `258A:002A` y catálogo Redragon/Sonix):**
-  - Lectura y escritura segura (*Read-Modify-Write*) de iluminación (`RID 0x0A`) y mapa de teclas (`RID 0x09`).
+  - Lectura y escritura segura (*Read-Modify-Write*) de iluminación (`RID 0x0A`, **19 modos de iluminación** `0..18`, colores predefinidos/personalizados, brillo, velocidad y dirección) y mapa de teclas (`RID 0x09`).
   - **Respaldo automático de fábrica** antes de escribir en el teclado y restauración con 1 clic.
   - Bloqueo de comandos ISP (`0x05`) para evitar daños en el firmware.
+- **Widget Flotante (HUD):** Ventana transparente siempre visible sobre juegos y aplicaciones para ver el perfil activo y ajustar parámetros al instante.
 - **Modo Juego (Windows Low-Level Hook):** Bloqueo en tiempo real de tecla Windows (`LWin`/`RWin`), `Alt+Tab` y `Alt+F4`.
 - **RGB Sync Studio:** Sincronización de color, brillo, velocidad y efectos en todos los periféricos conectados.
 - **Editor y Grabador de Macros:** Captura de pulsaciones con tiempos reales, grabación en memoria onboard del mouse y ejecución por software (`SendInput`).
