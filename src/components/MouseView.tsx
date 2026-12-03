@@ -37,6 +37,20 @@ const LIGHT_MODES = [
   { id: 'off', es: 'Apagado', en: 'Off' },
 ];
 
+const BUTTON_LABELS: Record<number, { es: string; en: string }> = {
+  0: { es: 'Clic Izquierdo', en: 'Left Click' },
+  1: { es: 'Clic Derecho', en: 'Right Click' },
+  2: { es: 'Rueda (Clic)', en: 'Middle Wheel' },
+  3: { es: 'Lateral Adelante', en: 'Side Forward' },
+  4: { es: 'Lateral Atrás', en: 'Side Backward' },
+  5: { es: 'DPI+ / Ciclar', en: 'DPI+ / Cycle' },
+  6: { es: 'DPI-', en: 'DPI-' },
+  7: { es: 'Modo LED', en: 'LED Mode' },
+  8: { es: 'Perfil (Base)', en: 'Profile (Bottom)' },
+  9: { es: 'Scroll Arriba', en: 'Scroll Up' },
+  10: { es: 'Scroll Abajo', en: 'Scroll Down' },
+};
+
 const MOUSE_FUNCTIONS = [
   { value: 'left', labelEs: 'Clic Izquierdo', labelEn: 'Left Click' },
   { value: 'right', labelEs: 'Clic Derecho', labelEn: 'Right Click' },
@@ -219,7 +233,12 @@ export const MouseView: React.FC<MouseViewProps> = ({
         <div className="xl:col-span-4 rounded-2xl border border-[#242838] bg-[#12141E] p-5 flex flex-col items-center justify-between">
           <div className="w-full flex items-center justify-between text-xs text-slate-400 mb-2">
             <span>{t.common.profile} {activeIdx + 1}</span>
-            <span className="font-mono text-slate-300">{profile.polling_rate} Hz</span>
+            <div className="flex items-center gap-2 font-mono">
+              <span className="px-2 py-0.5 rounded-md bg-[#E61E2A]/20 border border-[#E61E2A]/45 text-[#FF858C] font-bold">
+                {profile.dpi_stages[profile.active_dpi_stage ?? 0]?.dpi ?? 800} DPI
+              </span>
+              <span className="text-slate-300">{profile.polling_rate} Hz</span>
+            </div>
           </div>
 
           <svg viewBox="0 0 240 360" className={`w-56 h-80 drop-shadow-2xl ${animClass}`}>
@@ -515,7 +534,9 @@ export const MouseView: React.FC<MouseViewProps> = ({
                       }`}
                     >
                       <span className="font-semibold">
-                        {b.button_index + 1}. {b.button_name.replace('button_', '').replace('_', ' ')}
+                        {b.button_index + 1}.{' '}
+                        {BUTTON_LABELS[b.button_index]?.[language] ??
+                          b.button_name.replace('button_', '').replace('_', ' ')}
                       </span>
                       <span className="font-mono text-[11px] text-slate-400">
                         {b.action_type}:{b.action_type === 'macro' ? `S${b.macro_slot}` : b.value}
@@ -528,7 +549,8 @@ export const MouseView: React.FC<MouseViewProps> = ({
               <div className="md:col-span-7 p-4 rounded-xl bg-[#0E1018] border border-[#202434] space-y-4">
                 <div className="flex items-center justify-between border-b border-[#1E2231] pb-2">
                   <span className="text-sm font-bold text-white">
-                    #{selectedBtn.button_index + 1} · {selectedBtn.button_name}
+                    #{selectedBtn.button_index + 1} ·{' '}
+                    {BUTTON_LABELS[selectedBtn.button_index]?.[language] ?? selectedBtn.button_name}
                   </span>
                   <span className="text-[11px] font-mono text-slate-400">{selectedBtn.action_type}</span>
                 </div>

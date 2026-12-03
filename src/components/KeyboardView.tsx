@@ -39,6 +39,12 @@ const KB_MODES = [
   { id: 10, es: 'Onda Expansiva', en: 'Ripple' },
   { id: 11, es: 'Serpiente', en: 'Snake' },
   { id: 12, es: 'Personalizado / Juego', en: 'Custom / Game' },
+  { id: 13, es: 'Pulso', en: 'Pulse' },
+  { id: 14, es: 'Brillo Constante', en: 'Glow' },
+  { id: 15, es: 'Matriz', en: 'Matrix' },
+  { id: 16, es: 'Resplandor', en: 'Blossom' },
+  { id: 17, es: 'Barrido', en: 'Sweep' },
+  { id: 18, es: 'Espectro Pro', en: 'Spectrum Pro' },
 ];
 
 const KEY_ROWS = [
