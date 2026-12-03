@@ -181,6 +181,7 @@ export interface AppSettings {
   start_with_windows: boolean;
   minimize_to_tray: boolean;
   auto_profile_enabled: boolean;
+  floating_widget_enabled: boolean;
 }
 
 export interface AppState {

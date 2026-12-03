@@ -108,6 +108,10 @@ export function App() {
     };
     void init();
 
+    const unlistenStatePromise = listen<AppState>('app-state-updated', (ev) => {
+      setAppState(ev.payload);
+    });
+
     const unlistenPromise = listen<ProfileSwitchedEvent>('profile-auto-switched', (ev) => {
       setAppState((prev) =>
         prev
@@ -125,6 +129,7 @@ export function App() {
     });
 
     return () => {
+      void unlistenStatePromise.then((fn) => fn());
       void unlistenPromise.then((fn) => fn());
     };
   }, []);
@@ -345,6 +350,21 @@ export function App() {
     }
   };
 
+  const handleToggleWidget = async (visible?: boolean) => {
+    try {
+      const next = await invoke<boolean>('toggle_floating_widget', {
+        visible: visible ?? null,
+      });
+      setAppState((prev) =>
+        prev
+          ? { ...prev, settings: { ...prev.settings, floating_widget_enabled: next } }
+          : prev
+      );
+    } catch (e) {
+      notify('err', String(e));
+    }
+  };
+
   return (
     <div className="flex h-screen w-screen bg-[#0B0C10] text-slate-100 overflow-hidden">
       <Sidebar
@@ -365,6 +385,8 @@ export function App() {
         onToggleGameMode={() =>
           void handleUpdateGameMode({ ...appState.game_mode, enabled: !appState.game_mode.enabled })
         }
+        widgetEnabled={appState.settings.floating_widget_enabled}
+        onToggleWidget={() => void handleToggleWidget()}
       />
 
       <main className="flex-1 overflow-y-auto p-6 lg:p-8 relative">
@@ -497,6 +519,7 @@ export function App() {
             catalog={catalog}
             onChangeSettings={(settings: AppSettings) => void persistState({ ...appState, settings })}
             onToggleAutostart={(en) => void handleToggleAutostart(en)}
+            onToggleWidget={(en) => void handleToggleWidget(en)}
           />
         )}
       </main>

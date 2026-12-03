@@ -8,6 +8,7 @@ import {
   Layers,
   Mouse,
   Palette,
+  PictureInPicture2,
   RefreshCw,
   Settings,
   ShieldCheck,
@@ -25,6 +26,8 @@ interface SidebarProps {
   onToggleLanguage: () => void;
   gameMode: GameModeConfig;
   onToggleGameMode: () => void;
+  widgetEnabled: boolean;
+  onToggleWidget: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -37,6 +40,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onToggleLanguage,
   gameMode,
   onToggleGameMode,
+  widgetEnabled,
+  onToggleWidget,
 }) => {
   const t = useT(language);
 
@@ -163,6 +168,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
             }`}
           >
             {gameMode.enabled ? 'ON' : 'OFF'}
+          </span>
+        </button>
+
+        <button
+          onClick={onToggleWidget}
+          className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+            widgetEnabled
+              ? 'bg-sky-500/15 border-sky-500/45 text-white'
+              : 'bg-[#161925] border-[#252A3B] text-slate-400 hover:text-white'
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            <PictureInPicture2 className={`w-4 h-4 ${widgetEnabled ? 'text-sky-400' : 'text-slate-500'}`} />
+            {t.widget.toggle}
+          </span>
+          <span
+            className={`px-2 py-0.5 rounded-full text-[10px] ${
+              widgetEnabled ? 'bg-sky-500 text-white' : 'bg-[#222636] text-slate-400'
+            }`}
+          >
+            {widgetEnabled ? 'ON' : 'OFF'}
           </span>
         </button>
 

@@ -118,12 +118,18 @@ pub struct RgbSyncConfig {
     pub speed: u8,      // 1..=5
 }
 
+fn default_true() -> bool {
+    true
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppSettings {
     pub language: String, // "es" | "en"
     pub start_with_windows: bool,
     pub minimize_to_tray: bool,
     pub auto_profile_enabled: bool,
+    #[serde(default = "default_true")]
+    pub floating_widget_enabled: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -276,7 +282,20 @@ impl Default for AppState {
                 start_with_windows: false,
                 minimize_to_tray: true,
                 auto_profile_enabled: true,
+                floating_widget_enabled: true,
             },
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn app_settings_defaults_floating_widget_true_when_omitted() {
+        let legacy_json = r#"{"language":"es","start_with_windows":false,"minimize_to_tray":true,"auto_profile_enabled":true}"#;
+        let parsed: AppSettings = serde_json::from_str(legacy_json).expect("legacy AppSettings JSON should parse");
+        assert!(parsed.floating_widget_enabled);
     }
 }

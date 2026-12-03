@@ -160,9 +160,16 @@ export const translations = {
       language: 'Idioma de la Interfaz',
       autostart: 'Iniciar automáticamente con Windows',
       minimizeToTray: 'Minimizar a la bandeja del sistema al cerrar',
+      floatingWidget: 'Mostrar Widget Flotante (HUD)',
       catalogTitle: 'Catálogo de Periféricos Redragon Compatibles',
       aboutTitle: 'Acerca de Redragon Control Center',
       aboutDesc: 'Aplicación nativa construida con Tauri v2, Rust y Win32 HID API. Sin telemetría, bajo consumo de RAM y escritura segura en memoria onboard.',
+    },
+    widget: {
+      title: 'REDRAGON HUD',
+      toggle: 'Widget Flotante',
+      openApp: 'Abrir App Principal',
+      hide: 'Ocultar Widget',
     },
   },
   en: {
@@ -324,9 +331,16 @@ export const translations = {
       language: 'Interface Language',
       autostart: 'Start automatically with Windows',
       minimizeToTray: 'Minimize to system tray on close',
+      floatingWidget: 'Show Floating HUD Widget',
       catalogTitle: 'Supported Redragon Peripherals Catalog',
       aboutTitle: 'About Redragon Control Center',
       aboutDesc: 'Native Windows app built with Tauri v2, Rust, and Win32 HID API. Zero telemetry, low RAM footprint, and safe onboard memory writes.',
+    },
+    widget: {
+      title: 'REDRAGON HUD',
+      toggle: 'Floating Widget',
+      openApp: 'Open Main App',
+      hide: 'Hide Widget',
     },
   },
 } as const;

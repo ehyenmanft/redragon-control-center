@@ -8,6 +8,7 @@ interface SettingsViewProps {
   catalog: KnownDeviceSpec[];
   onChangeSettings: (s: AppSettings) => void;
   onToggleAutostart: (enabled: boolean) => void;
+  onToggleWidget: (enabled: boolean) => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -15,6 +16,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   catalog,
   onChangeSettings,
   onToggleAutostart,
+  onToggleWidget,
 }) => {
   const t = useT(settings.language);
 
@@ -28,7 +30,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       {/* General Options */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-4 rounded-2xl border border-[#242838] bg-[#12141E] space-y-2">
           <label className="text-xs font-bold text-white flex items-center gap-2">
             <Globe className="w-4 h-4 text-sky-400" />
@@ -78,6 +80,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             }`}
           >
             {settings.minimize_to_tray ? 'ON' : 'OFF'}
+          </span>
+        </button>
+
+        <button
+          onClick={() => onToggleWidget(!settings.floating_widget_enabled)}
+          className="p-4 rounded-2xl border border-[#242838] bg-[#12141E] flex items-center justify-between text-left cursor-pointer"
+        >
+          <span className="text-xs font-semibold text-white pr-3">{t.settings.floatingWidget}</span>
+          <span
+            className={`px-3 py-1 rounded-full text-[11px] font-bold shrink-0 ${
+              settings.floating_widget_enabled ? 'bg-sky-500 text-white' : 'bg-[#212534] text-slate-400'
+            }`}
+          >
+            {settings.floating_widget_enabled ? 'ON' : 'OFF'}
           </span>
         </button>
       </div>

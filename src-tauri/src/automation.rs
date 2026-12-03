@@ -54,6 +54,7 @@ pub fn start_auto_profile_watcher(app: AppHandle, state: Arc<Mutex<AppState>>) {
                         guard.mouse.active_profile = matched.mouse_profile.min(4);
                         guard.game_mode.enabled = matched.enable_game_mode;
                         update_game_mode_flags(&guard.game_mode);
+                        let _ = app.emit("app-state-updated", &*guard);
                     }
                 }
 

@@ -12,6 +12,7 @@
   "app": {
     "windows": [
       {
+        "label": "main",
         "title": "Redragon Control Center",
         "width": 1280,
         "height": 820,
@@ -19,6 +20,22 @@
         "minHeight": 680,
         "resizable": true,
         "center": true
+      },
+      {
+        "label": "widget",
+        "title": "Redragon HUD Widget",
+        "url": "index.html?view=widget",
+        "width": 324,
+        "height": 154,
+        "resizable": false,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "shadow": false,
+        "visible": true,
+        "x": 40,
+        "y": 40
       }
     ],
     "security": {

@@ -15,9 +15,13 @@ use crate::models::{
 use std::sync::{Arc, Mutex};
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{Manager, State, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 
 struct SharedState(Arc<Mutex<AppState>>);
+
+fn emit_state_sync(app: &AppHandle, state: &AppState) {
+    let _ = app.emit("app-state-updated", state);
+}
 
 fn find_holtek_mouse_interface(vid: Option<u16>, pid: Option<u16>) -> Result<(String, usize), String> {
     let devs = scan_redragon_devices()?;
@@ -64,16 +68,22 @@ fn get_app_state(state: State<'_, SharedState>) -> Result<AppState, String> {
 }
 
 #[tauri::command]
-fn save_app_state(new_state: AppState, state: State<'_, SharedState>) -> Result<(), String> {
+fn save_app_state(
+    app: AppHandle,
+    new_state: AppState,
+    state: State<'_, SharedState>,
+) -> Result<(), String> {
     win_system::update_game_mode_flags(&new_state.game_mode);
     storage::save_state(&new_state)?;
     let mut guard = state.0.lock().map_err(|_| "State lock poisoned".to_string())?;
-    *guard = new_state;
+    *guard = new_state.clone();
+    emit_state_sync(&app, &guard);
     Ok(())
 }
 
 #[tauri::command]
 fn apply_mouse_config(
+    app: AppHandle,
     vid: Option<u16>,
     pid: Option<u16>,
     config: MouseConfig,
@@ -84,11 +94,13 @@ fn apply_mouse_config(
     let mut guard = state.0.lock().map_err(|_| "State lock poisoned".to_string())?;
     guard.mouse = config;
     storage::save_state(&guard)?;
+    emit_state_sync(&app, &guard);
     Ok(())
 }
 
 #[tauri::command]
 fn switch_mouse_profile(
+    app: AppHandle,
     vid: Option<u16>,
     pid: Option<u16>,
     profile: u8,
@@ -99,11 +111,13 @@ fn switch_mouse_profile(
     let mut guard = state.0.lock().map_err(|_| "State lock poisoned".to_string())?;
     guard.mouse.active_profile = profile.min(4);
     storage::save_state(&guard)?;
+    emit_state_sync(&app, &guard);
     Ok(())
 }
 
 #[tauri::command]
 fn read_mouse_hardware(
+    app: AppHandle,
     vid: Option<u16>,
     pid: Option<u16>,
     state: State<'_, SharedState>,
@@ -117,11 +131,13 @@ fn read_mouse_hardware(
     let mut guard = state.0.lock().map_err(|_| "State lock poisoned".to_string())?;
     guard.mouse = live.clone();
     storage::save_state(&guard)?;
+    emit_state_sync(&app, &guard);
     Ok(live)
 }
 
 #[tauri::command]
 fn apply_mouse_lighting(
+    app: AppHandle,
     vid: Option<u16>,
     pid: Option<u16>,
     profile: u8,
@@ -136,6 +152,7 @@ fn apply_mouse_lighting(
         p.lighting = lighting;
     }
     storage::save_state(&guard)?;
+    emit_state_sync(&app, &guard);
     Ok(())
 }
 
@@ -158,6 +175,7 @@ fn read_keyboard_hardware(vid: Option<u16>, pid: Option<u16>) -> Result<Keyboard
 
 #[tauri::command]
 fn apply_keyboard_lighting(
+    app: AppHandle,
     vid: Option<u16>,
     pid: Option<u16>,
     lighting: KeyboardLighting,
@@ -168,6 +186,7 @@ fn apply_keyboard_lighting(
     let mut guard = state.0.lock().map_err(|_| "State lock poisoned".to_string())?;
     guard.keyboard_lighting = lighting;
     storage::save_state(&guard)?;
+    emit_state_sync(&app, &guard);
     Ok(())
 }
 
@@ -197,7 +216,11 @@ fn restore_keyboard_backup(vid: Option<u16>, pid: Option<u16>) -> Result<(), Str
 }
 
 #[tauri::command]
-fn sync_rgb_all(sync: RgbSyncConfig, state: State<'_, SharedState>) -> Result<Vec<String>, String> {
+fn sync_rgb_all(
+    app: AppHandle,
+    sync: RgbSyncConfig,
+    state: State<'_, SharedState>,
+) -> Result<Vec<String>, String> {
     let devs = scan_redragon_devices()?;
     let mut synced = Vec::new();
 
@@ -271,15 +294,56 @@ fn sync_rgb_all(sync: RgbSyncConfig, state: State<'_, SharedState>) -> Result<Ve
     let mut guard = state.0.lock().map_err(|_| "State lock poisoned".to_string())?;
     guard.rgb_sync = sync;
     storage::save_state(&guard)?;
+    emit_state_sync(&app, &guard);
     Ok(synced)
 }
 
 #[tauri::command]
-fn set_game_mode(config: GameModeConfig, state: State<'_, SharedState>) -> Result<(), String> {
+fn set_game_mode(
+    app: AppHandle,
+    config: GameModeConfig,
+    state: State<'_, SharedState>,
+) -> Result<(), String> {
     win_system::update_game_mode_flags(&config);
     let mut guard = state.0.lock().map_err(|_| "State lock poisoned".to_string())?;
     guard.game_mode = config;
     storage::save_state(&guard)?;
+    emit_state_sync(&app, &guard);
+    Ok(())
+}
+
+#[tauri::command]
+fn toggle_floating_widget(
+    app: AppHandle,
+    visible: Option<bool>,
+    state: State<'_, SharedState>,
+) -> Result<bool, String> {
+    let next_visible = {
+        let mut guard = state.0.lock().map_err(|_| "State lock poisoned".to_string())?;
+        let target = visible.unwrap_or(!guard.settings.floating_widget_enabled);
+        guard.settings.floating_widget_enabled = target;
+        storage::save_state(&guard)?;
+        emit_state_sync(&app, &guard);
+        target
+    };
+
+    if let Some(win) = app.get_webview_window("widget") {
+        if next_visible {
+            let _ = win.show();
+        } else {
+            let _ = win.hide();
+        }
+    }
+    Ok(next_visible)
+}
+
+#[tauri::command]
+fn open_main_window(app: AppHandle) -> Result<(), String> {
+    if let Some(win) = app.get_webview_window("main") {
+        let _ = win.show();
+        let _ = win.unminimize();
+        let _ = win.set_focus();
+    }
     Ok(())
 }
 
@@ -368,6 +432,7 @@ pub fn run() {
         .manage(SharedState(Arc::clone(&shared_arc)))
         .setup(move |app| {
             let show_item = MenuItem::with_id(app, "show", "Abrir Redragon Control Center", true, None::<&str>)?;
+            let widget_item = MenuItem::with_id(app, "widget", "Mostrar / Ocultar Widget Flotante", true, None::<&str>)?;
             let p1 = MenuItem::with_id(app, "p1", "Mouse Perfil 1", true, None::<&str>)?;
             let p2 = MenuItem::with_id(app, "p2", "Mouse Perfil 2", true, None::<&str>)?;
             let p3 = MenuItem::with_id(app, "p3", "Mouse Perfil 3", true, None::<&str>)?;
@@ -375,7 +440,7 @@ pub fn run() {
             let sep = PredefinedMenuItem::separator(app)?;
             let quit = MenuItem::with_id(app, "quit", "Salir / Exit", true, None::<&str>)?;
 
-            let menu = Menu::with_items(app, &[&show_item, &sep, &p1, &p2, &p3, &gm, &sep, &quit])?;
+            let menu = Menu::with_items(app, &[&show_item, &widget_item, &sep, &p1, &p2, &p3, &gm, &sep, &quit])?;
 
             let _tray = TrayIconBuilder::with_id("main-tray")
                 .icon(app.default_window_icon().unwrap().clone())
@@ -387,7 +452,26 @@ pub fn run() {
                         "show" => {
                             if let Some(win) = app_handle.get_webview_window("main") {
                                 let _ = win.show();
+                                let _ = win.unminimize();
                                 let _ = win.set_focus();
+                            }
+                        }
+                        "widget" => {
+                            let target = if let Ok(mut g) = tray_arc.lock() {
+                                let next = !g.settings.floating_widget_enabled;
+                                g.settings.floating_widget_enabled = next;
+                                let _ = storage::save_state(&g);
+                                emit_state_sync(app_handle, &g);
+                                next
+                            } else {
+                                true
+                            };
+                            if let Some(win) = app_handle.get_webview_window("widget") {
+                                if target {
+                                    let _ = win.show();
+                                } else {
+                                    let _ = win.hide();
+                                }
                             }
                         }
                         "p1" | "p2" | "p3" => {
@@ -402,6 +486,7 @@ pub fn run() {
                             if let Ok(mut g) = tray_arc.lock() {
                                 g.mouse.active_profile = prof;
                                 let _ = storage::save_state(&g);
+                                emit_state_sync(app_handle, &g);
                             }
                         }
                         "gamemode" => {
@@ -409,6 +494,7 @@ pub fn run() {
                                 g.game_mode.enabled = !g.game_mode.enabled;
                                 win_system::update_game_mode_flags(&g.game_mode);
                                 let _ = storage::save_state(&g);
+                                emit_state_sync(app_handle, &g);
                             }
                         }
                         "quit" => {
@@ -427,11 +513,23 @@ pub fn run() {
                         let app_handle = tray.app_handle();
                         if let Some(win) = app_handle.get_webview_window("main") {
                             let _ = win.show();
+                            let _ = win.unminimize();
                             let _ = win.set_focus();
                         }
                     }
                 })
                 .build(app)?;
+
+            // Respect persisted floating widget visibility on startup
+            let show_widget = shared_arc
+                .lock()
+                .map(|g| g.settings.floating_widget_enabled)
+                .unwrap_or(true);
+            if !show_widget {
+                if let Some(w) = app.get_webview_window("widget") {
+                    let _ = w.hide();
+                }
+            }
 
             // Start minimized if launched with --minimized from Windows autostart
             if std::env::args().any(|a| a == "--minimized") {
@@ -445,6 +543,17 @@ pub fn run() {
         })
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
+                if window.label() == "widget" {
+                    api.prevent_close();
+                    let _ = window.hide();
+                    let state = window.state::<SharedState>();
+                    if let Ok(mut g) = state.0.lock() {
+                        g.settings.floating_widget_enabled = false;
+                        let _ = storage::save_state(&g);
+                        emit_state_sync(window.app_handle(), &g);
+                    }
+                    return;
+                }
                 let state = window.state::<SharedState>();
                 let min_to_tray = state
                     .0
@@ -473,6 +582,8 @@ pub fn run() {
             restore_keyboard_backup,
             sync_rgb_all,
             set_game_mode,
+            toggle_floating_widget,
+            open_main_window,
             play_macro,
             get_autostart,
             set_autostart,
